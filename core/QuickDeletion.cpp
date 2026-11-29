@@ -1,3 +1,4 @@
+#include <iostream>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -37,7 +38,7 @@ class DeleteProcess{
 
     DeleteProcess(const char *path, int size){
         this->path = path;
-        this->size = size;
+        this->condition_size = size;
     }
 
     int verif_size_of_file(){
@@ -47,8 +48,9 @@ class DeleteProcess{
             return 1;
         };
         struct dirent *result_readdir = readdir(folder);  //contien l'information de l'entree du ficher jusqua la fin
+        double sizeof_file ;
         while(result_readdir != NULL){
-            std::cout << "ficher : " << result_readdir->d_name << " taille : " <<  sizeof(result_readdir->d_name) << std::endl; 
+            std::cout << "ficher : " << result_readdir->d_name << std::endl; 
             result_readdir = readdir(folder);
         }
         closedir(folder);
@@ -61,6 +63,7 @@ class DeleteProcess{
         if(resultam != 0){
             return resultam;
         }
+        int result_vf = verif_size_of_file();
         myTools.clear_memory(test);
         return 0;   //rien
     }
@@ -68,12 +71,12 @@ class DeleteProcess{
     protected :
 
     const char *path;
-    int size;
+    int condition_size;
     MyStd myTools;
 };
 
 int main(void){
-    DeleteProcess dp("", 100);
+    DeleteProcess dp("C:/PowerPoint", 100);
     int result = dp.dpbotss();
     printf("%i\n", result);
     return 0;
