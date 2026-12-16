@@ -18,7 +18,17 @@ class MyStd{
 
     int modularity(const char *path, char **out){   //allocation de la memoire pour un chemin
         int result_cst = cst(path);
-        char *writingpath = (char*)malloc(result_cst + 1);  //+1 pour le '\0'
+        char *writingpath = (char*)malloc(result_cst + 2);  //+1 pour le '\0'
+        if(writingpath == NULL){
+            return 2;
+        }
+        strcpy(writingpath, path);
+        *out = writingpath;
+        return 0;
+    }
+
+    int modularity_int(const int *length, char **out){   //allocation de la memoire pour un chemin
+        char *writingpath = (char*)malloc(length + 2);  //2 pour / et \0
         if(writingpath == NULL){
             return 2;
         }
@@ -50,7 +60,20 @@ class DeleteProcess{
         struct dirent *result_readdir = readdir(folder);  //contien l'information de l'entree du ficher jusqua la fin
         double sizeof_file ;
         while(result_readdir != NULL){
-            std::cout << "ficher : " << result_readdir->d_name << std::endl; 
+            int longueur = myTools.cst(this->path) + myTools.cst(result_readdir->d_name);   
+            int return_alloc_global = myTools.modularity_int(longueur,fullchar);
+            strcpy(fullpath, this->path);
+            strcat(fullpath, "/");
+            strcat(fullpath, result_readdir->d_name);
+            int resultat = stat(fullpath, &infos);
+            if(resultat == 0 && S_ISREG(infos.st_mode)){
+                sizeof_file = infos.st_size;
+                std::cout << "ficher : " << result_readdir->d_name << " taille : " << sizeof_file << " octets" << std::endl; 
+                if(sizeof_file > 4000000LL){
+                    std::cout << "--ficher : " << result_readdir->d_name << std::endl;
+                    remove(fullpath);
+                }
+            }
             result_readdir = readdir(folder);
         }
         closedir(folder);
@@ -73,6 +96,9 @@ class DeleteProcess{
     const char *path;
     int condition_size;
     MyStd myTools;
+    struct stat infos;
+    char *fullchar = NULL;
+
 };
 
 int main(void){
