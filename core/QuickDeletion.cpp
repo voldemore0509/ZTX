@@ -4,6 +4,9 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <dirent.h>
+#include <windows.h>
+#include <shobjidl.h>
+#include <objbase.h> 
 
 class MyStd{
     public:
@@ -27,12 +30,11 @@ class MyStd{
         return 0;
     }
 
-    int modularity_int(const int *length, char **out){   //allocation de la memoire pour un chemin
+    int modularity_int(int length, char **out){   //allocation de la memoire pour un chemin
         char *writingpath = (char*)malloc(length + 2);  //2 pour / et \0
         if(writingpath == NULL){
             return 2;
         }
-        strcpy(writingpath, path);
         *out = writingpath;
         return 0;
     }
@@ -46,11 +48,20 @@ class MyStd{
 class DeleteProcess{
     public :
 
-    DeleteProcess(const char *path, int size){
+    DeleteProcess(const char *path, int size){  //constructeur 
         this->path = path;
         this->condition_size = size;
     }
 
+    int remove_file(char *fullpath){  //systeme de suppresion 
+        HRESULT result_of_com = CoInitializeEx(NULL,COINIT_APARTMENTTHREADED); 
+        if(FAILED(result_of_com)){
+            return 1;   //erreur lors du lancement 
+        }
+        int result_of_calc_size = MultiByteToWideChar(CP_UTF8,0,fullpath,-1,nullptr,0)
+        fileOperation->DeleteItem();    //demande la suppresion et permet de la suivre
+        return 0;
+    }
     int verif_size_of_file(){
         DIR *folder = opendir(this->path); //vérifie si on peut ouvrir le dossier
         if(folder == NULL){
@@ -62,11 +73,9 @@ class DeleteProcess{
         while(result_readdir != NULL){
             int longueur = myTools.cst(this->path) + myTools.cst(result_readdir->d_name);   
             int return_alloc_global = myTools.modularity_int(longueur,fullchar);
-            strcpy(fullpath, this->path);
-            strcat(fullpath, "/");
-            strcat(fullpath, result_readdir->d_name);
-            int resultat = stat(fullpath, &infos);
-            if(resultat == 0 && S_ISREG(infos.st_mode)){
+            strcpy(fullpath, this->path);strcat(fullpath, "/");strcat(fullpath, result_readdir->d_name);    //enregirstre le ficher
+            int resultat = stat(fullpath, &infos);  //récupère les info du ficher
+            if(resultat == 0 && S_ISREG(infos.st_mode)){    //si on a récupéré les info et si c bien un ficher normal
                 sizeof_file = infos.st_size;
                 std::cout << "ficher : " << result_readdir->d_name << " taille : " << sizeof_file << " octets" << std::endl; 
                 if(sizeof_file > 4000000LL){
@@ -98,7 +107,8 @@ class DeleteProcess{
     MyStd myTools;
     struct stat infos;
     char *fullchar = NULL;
-
+    IFileOperation *fileOperation = nullptr;    //variable contenant tout les outils de la librery
+    IShellItem *fileItem = nullptr;
 };
 
 int main(void){
