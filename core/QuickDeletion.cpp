@@ -1,4 +1,5 @@
 #include <iostream>
+#include <string>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -58,8 +59,17 @@ class DeleteProcess{
         if(FAILED(result_of_com)){
             return 1;   //erreur lors du lancement 
         }
-        int result_of_calc_size = MultiByteToWideChar(CP_UTF8,0,fullpath,-1,nullptr,0)
-        fileOperation->DeleteItem();    //demande la suppresion et permet de la suivre
+        int result_of_calc_size = MultiByteToWideChar(CP_ACP,0,fullpath,-1,nullptr,0);
+        std::wstring widePath(result_of_calc_size, L'\0');
+        int result_of_convertion = MultiByteToWideChar(CP_ACP,0,fullpath,-1,widePath.data(),result_of_calc_size);
+        if(result_of_convertion == 0){
+            return 1; //erreur lors de la convertion
+        }
+        HRESULT result_of_create = CoCreateInstance(CLSID_FileOperation, NULL, CLSCTX_ALL, IID_PPV_ARGS(&fileOperation));
+        if(FAILED(result_of_create)){
+            return 1; //erreur lors de la convertion
+        };
+        //fileOperation->DeleteItem();    //demande la suppresion et permet de la suivre
         return 0;
     }
     int verif_size_of_file(){
@@ -71,8 +81,14 @@ class DeleteProcess{
         struct dirent *result_readdir = readdir(folder);  //contien l'information de l'entree du ficher jusqua la fin
         double sizeof_file ;
         while(result_readdir != NULL){
-            int longueur = myTools.cst(this->path) + myTools.cst(result_readdir->d_name);   
+            /* Ancienne allocation à revoir (double pointeur et libération).
+            int longueur = myTools.cst(this->path) + myTools.cst(result_readdir->d_name);
             int return_alloc_global = myTools.modularity_int(longueur,fullchar);
+            */
+            // Allocation actuelle (C++17) : le tampon reste valide jusqu'à la fin du tour.
+            std::string pathBuffer(strlen(this->path) + strlen(result_readdir->d_name) + 2, '\0');
+            char *fullpath = pathBuffer.data();
+            // Fin de l'allocation actuelle.
             strcpy(fullpath, this->path);strcat(fullpath, "/");strcat(fullpath, result_readdir->d_name);    //enregirstre le ficher
             int resultat = stat(fullpath, &infos);  //récupère les info du ficher
             if(resultat == 0 && S_ISREG(infos.st_mode)){    //si on a récupéré les info et si c bien un ficher normal
@@ -80,7 +96,7 @@ class DeleteProcess{
                 std::cout << "ficher : " << result_readdir->d_name << " taille : " << sizeof_file << " octets" << std::endl; 
                 if(sizeof_file > 4000000LL){
                     std::cout << "--ficher : " << result_readdir->d_name << std::endl;
-                    remove(fullpath);
+                    remove_file(fullpath);
                 }
             }
             result_readdir = readdir(folder);
