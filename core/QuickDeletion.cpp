@@ -8,6 +8,7 @@
 #include <windows.h>
 #include <shobjidl.h>
 #include <objbase.h> 
+#include <algorithm>
 
 class MyStd{
     public:
@@ -65,11 +66,27 @@ class DeleteProcess{
         if(result_of_convertion == 0){
             return 1; //erreur lors de la convertion
         }
+        std::replace(widePath.begin(), widePath.end(), L'/', L'\\');
         HRESULT result_of_create = CoCreateInstance(CLSID_FileOperation, NULL, CLSCTX_ALL, IID_PPV_ARGS(&fileOperation));
         if(FAILED(result_of_create)){
             return 1; //erreur lors de la convertion
         };
-        //fileOperation->DeleteItem();    //demande la suppresion et permet de la suivre
+        HRESULT result_of_item = SHCreateItemFromParsingName(widePath.c_str(), NULL, IID_PPV_ARGS(&fileItem));
+        if(FAILED(result_of_item)){
+            return 5; //fichier introuvable
+        }
+        HRESULT result_of_flags = fileOperation->SetOperationFlags(FOFX_RECYCLEONDELETE | FOF_WANTNUKEWARNING);
+        if(FAILED(result_of_flags)){
+            return 6;
+        }
+        HRESULT result_demand_suppr = fileOperation->DeleteItem(fileItem,nullptr);
+        if(FAILED(result_demand_suppr)){
+            return 7;
+        }
+        HRESULT result_of_perform = fileOperation->PerformOperations();
+        if(FAILED(result_of_perform)){
+            return 8;
+        }
         return 0;
     }
     int verif_size_of_file(){
